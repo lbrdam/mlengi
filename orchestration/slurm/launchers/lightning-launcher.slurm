@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # this is a 2 node SLURM script for launching Lightning-based programs
-# you will most likely need to adapt setting where you see EDIT in the comments
+# Important: you will need to adapt setting where you see EDIT in the comments
 
 #SBATCH --job-name=lightning-launcher
 #SBATCH --nodes=2
@@ -31,15 +31,13 @@ LOG_PATH="main_log.txt"
 LAUNCHER="python -u"
 
 # EDIT the path+name of the python script and whatever args it needs
-PROGRAM="\
-my_train_script.py \
-"
+PROGRAM="torch-distributed-gpu-test.py"
 
 export CMD="$LAUNCHER $PROGRAM"
 
 echo $CMD
 
-# EDIT if you want to redirect /tmp to /scratch since /tmp is tiny on compute nodes
+# EDIT if you want to redirect /tmp to /scratch (some local SSD path) since /tmp is tiny on compute nodes
 # export TMPDIR=/scratch
 
 # EDIT: useful for debug if needed
@@ -59,8 +57,10 @@ echo $CMD
 SRUN_ARGS=" \
     --wait=60 \
     --kill-on-bad-exit=1 \
+    --jobid $SLURM_JOB_ID \
     "
 
-srun $SRUN_ARGS --jobid $SLURM_JOB_ID bash -c "$CMD" 2>&1 | tee -a $LOG_PATH
+# bash -c is needed for the delayed interpolation of env vars to work
+srun $SRUN_ARGS bash -c "$CMD" 2>&1 | tee -a $LOG_PATH
 
 echo "END TIME: $(date)"
